@@ -1,0 +1,8 @@
+{
+  "name": "Pet Care & Community Hub",
+  "description": "A comprehensive app platform for pets: grooming appointments, health record tracking, neighbor boarding, professional home feeding, and a pet social community.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

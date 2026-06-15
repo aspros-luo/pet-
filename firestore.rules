@@ -1,0 +1,167 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Global Safety Net (default-deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- reusable global helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- entity validation helpers ---
+    function isValidPet(p) {
+      return p.id is string && p.id.size() <= 128
+        && p.ownerId is string && p.ownerId.size() <= 128
+        && p.name is string && p.name.size() > 0 && p.name.size() <= 100
+        && p.type is string && (p.type == 'dog' || p.type == 'cat' || p.type == 'other')
+        && p.gender is string && (p.gender == 'male' || p.gender == 'female');
+    }
+
+    function isValidHealthLog(l) {
+      return l.id is string && l.id.size() <= 128
+        && l.ownerId is string && l.ownerId.size() <= 128
+        && l.petId is string && l.petId.size() <= 128
+        && l.date is string && l.date.size() <= 30
+        && l.type is string && (l.type == 'vaccination' || l.type == 'weight' || l.type == 'medication' || l.type == 'symptom' || l.type == 'general')
+        && l.title is string && l.title.size() > 0 && l.title.size() <= 200;
+    }
+
+    function isValidGroomingBooking(gb) {
+      return gb.id is string && gb.id.size() <= 128
+        && gb.userId is string && gb.userId.size() <= 128
+        && gb.petId is string && gb.petId.size() <= 128
+        && gb.stylistId is string && gb.stylistId.size() <= 128
+        && gb.packageId is string && gb.packageId.size() <= 128
+        && gb.status is string && (gb.status == 'pending' || gb.status == 'confirmed' || gb.status == 'completed' || gb.status == 'cancelled');
+    }
+
+    function isValidBoardingBooking(bb) {
+      return bb.id is string && bb.id.size() <= 128
+        && bb.userId is string && bb.userId.size() <= 128
+        && bb.petId is string && bb.petId.size() <= 128
+        && bb.sitterId is string && bb.sitterId.size() <= 128
+        && bb.status is string && (bb.status == 'pending' || bb.status == 'confirmed' || bb.status == 'completed' || bb.status == 'cancelled')
+        && bb.totalPrice is number && bb.totalPrice >= 0;
+    }
+
+    function isValidFeedingRequest(fr) {
+      return fr.id is string && fr.id.size() <= 128
+        && fr.userId is string && fr.userId.size() <= 128
+        && fr.petId is string && fr.petId.size() <= 128
+        && fr.status is string && (fr.status == 'pending' || fr.status == 'assigned' || fr.status == 'in_progress' || fr.status == 'completed');
+    }
+
+    function isValidCommunityPost(cp) {
+      return cp.id is string && cp.id.size() <= 128
+        && cp.authorId is string && cp.authorId.size() <= 128
+        && cp.authorName is string && cp.authorName.size() <= 100
+        && cp.content is string && cp.content.size() > 0 && cp.content.size() <= 5000;
+    }
+
+    function isValidSitterProfile(sp) {
+      return sp.id is string && sp.id.size() <= 128
+        && sp.name is string && sp.name.size() > 0 && sp.name.size() <= 100
+        && sp.rating is number && sp.rating >= 0 && sp.rating <= 5.0;
+    }
+
+
+    // --- Firestore collection rule blocks ---
+
+    // Pets collection rules
+    match /pets/{petId} {
+      allow create: if isVerifiedUser() && isValidId(petId) && isValidPet(incoming()) && incoming().ownerId == request.auth.uid;
+      allow read: if isSignedIn() && (resource == null || existing().ownerId == request.auth.uid);
+      allow update: if isVerifiedUser() && isValidId(petId) && isValidPet(incoming()) 
+                     && existing().ownerId == request.auth.uid 
+                     && incoming().ownerId == request.auth.uid;
+      allow delete: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    // Health logs collection rules
+    match /healthLogs/{logId} {
+      allow create: if isVerifiedUser() && isValidId(logId) && isValidHealthLog(incoming()) && incoming().ownerId == request.auth.uid;
+      allow read: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow update: if isVerifiedUser() && isValidId(logId) && isValidHealthLog(incoming())
+                     && existing().ownerId == request.auth.uid 
+                     && incoming().ownerId == request.auth.uid;
+      allow delete: if isVerifiedUser() && existing().ownerId == request.auth.uid;
+    }
+
+    // Grooming bookings collection rules
+    match /groomingBookings/{bookingId} {
+      allow create: if isVerifiedUser() && isValidId(bookingId) && isValidGroomingBooking(incoming()) && incoming().userId == request.auth.uid;
+      allow read: if isSignedIn() && existing().userId == request.auth.uid;
+      allow update: if isVerifiedUser() && isValidId(bookingId) && isValidGroomingBooking(incoming())
+                     && existing().userId == request.auth.uid 
+                     && incoming().userId == request.auth.uid;
+      allow delete: if isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // Boarding bookings collection rules
+    match /boardingBookings/{bookingId} {
+      allow create: if isVerifiedUser() && isValidId(bookingId) && isValidBoardingBooking(incoming()) && incoming().userId == request.auth.uid;
+      allow read: if isSignedIn() && (existing().userId == request.auth.uid || existing().sitterId == request.auth.uid);
+      allow update: if isVerifiedUser() && isValidId(bookingId) && isValidBoardingBooking(incoming())
+                     && (
+                       (existing().userId == request.auth.uid && incoming().userId == request.auth.uid) 
+                       || existing().sitterId == request.auth.uid
+                     );
+      allow delete: if isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // Feeding requests collection rules
+    match /feedingRequests/{requestId} {
+      allow create: if isVerifiedUser() && isValidId(requestId) && isValidFeedingRequest(incoming()) && incoming().userId == request.auth.uid;
+      allow read: if isSignedIn() && (existing().userId == request.auth.uid || existing().sitterId == request.auth.uid);
+      allow update: if isVerifiedUser() && isValidId(requestId) && isValidFeedingRequest(incoming())
+                     && (
+                       (existing().userId == request.auth.uid && incoming().userId == request.auth.uid) 
+                       || existing().sitterId == request.auth.uid
+                     );
+      allow delete: if isVerifiedUser() && existing().userId == request.auth.uid;
+    }
+
+    // Community posts collection rules
+    match /communityPosts/{postId} {
+      allow create: if isVerifiedUser() && isValidId(postId) && isValidCommunityPost(incoming()) && incoming().authorId == request.auth.uid;
+      allow read: if isSignedIn();
+      allow update: if isVerifiedUser() && isValidId(postId) 
+                     && (
+                       // Author can modify all fields
+                       (existing().authorId == request.auth.uid && incoming().authorId == request.auth.uid && isValidCommunityPost(incoming()))
+                       ||
+                       // Non-authors can only update likes/likedUserIds or replies
+                       (incoming().diff(existing()).affectedKeys().hasOnly(['likes', 'likedUserIds', 'replies']))
+                     );
+      allow delete: if isVerifiedUser() && existing().authorId == request.auth.uid;
+    }
+
+    // Sitters profile collection rules
+    match /sitters/{sitterId} {
+      allow create: if isVerifiedUser() && isValidId(sitterId) && isValidSitterProfile(incoming()) && incoming().id == request.auth.uid;
+      allow read: if isSignedIn();
+      allow update: if isVerifiedUser() && isValidId(sitterId) && isValidSitterProfile(incoming()) && existing().id == request.auth.uid && incoming().id == request.auth.uid;
+      allow delete: if isVerifiedUser() && existing().id == request.auth.uid;
+    }
+  }
+}

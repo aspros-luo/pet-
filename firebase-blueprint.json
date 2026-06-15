@@ -1,0 +1,155 @@
+{
+  "entities": {
+    "Pet": {
+      "title": "Pet",
+      "description": "Details of a pet registered by a user",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["dog", "cat", "other"] },
+        "breed": { "type": "string" },
+        "age": { "type": "integer" },
+        "weight": { "type": "number" },
+        "gender": { "type": "string", "enum": ["male", "female"] },
+        "avatar": { "type": "string" }
+      },
+      "required": ["id", "ownerId", "name", "type", "gender"]
+    },
+    "HealthLog": {
+      "title": "HealthLog",
+      "description": "A medical or health record for a dog or cat",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "ownerId": { "type": "string" },
+        "petId": { "type": "string" },
+        "date": { "type": "string" },
+        "type": { "type": "string", "enum": ["vaccination", "weight", "medication", "symptom", "general"] },
+        "title": { "type": "string" },
+        "notes": { "type": "string" },
+        "status": { "type": "string" }
+      },
+      "required": ["id", "ownerId", "petId", "date", "type", "title"]
+    },
+    "GroomingBooking": {
+      "title": "GroomingBooking",
+      "description": "An appointment for salon grooming",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "petId": { "type": "string" },
+        "stylistId": { "type": "string" },
+        "packageId": { "type": "string" },
+        "date": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "cancelled"] },
+        "notes": { "type": "string" }
+      },
+      "required": ["id", "userId", "petId", "stylistId", "packageId", "date", "timeSlot", "status"]
+    },
+    "BoardingBooking": {
+      "title": "BoardingBooking",
+      "description": "A booking of pet boarding services with a sitter",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "petId": { "type": "string" },
+        "sitterId": { "type": "string" },
+        "startDate": { "type": "string" },
+        "endDate": { "type": "string" },
+        "totalPrice": { "type": "number" },
+        "status": { "type": "string", "enum": ["pending", "confirmed", "completed", "cancelled"] },
+        "notes": { "type": "string" }
+      },
+      "required": ["id", "userId", "petId", "sitterId", "startDate", "endDate", "totalPrice", "status"]
+    },
+    "FeedingRequest": {
+      "title": "FeedingRequest",
+      "description": "A feeding and door-to-door visiting request",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "petId": { "type": "string" },
+        "sitterId": { "type": "string" },
+        "date": { "type": "string" },
+        "timeSlot": { "type": "string", "enum": ["morning", "noon", "evening"] },
+        "instructions": { "type": "object" },
+        "status": { "type": "string", "enum": ["pending", "assigned", "in_progress", "completed"] },
+        "reports": { "type": "array" }
+      },
+      "required": ["id", "userId", "petId", "date", "timeSlot", "status"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "A public pet community forum post",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorAvatar": { "type": "string" },
+        "petName": { "type": "string" },
+        "content": { "type": "string" },
+        "tags": { "type": "array" },
+        "likes": { "type": "integer" },
+        "likedUserIds": { "type": "array" },
+        "replies": { "type": "array" },
+        "timestamp": { "type": "string" }
+      },
+      "required": ["id", "authorId", "authorName", "content", "timestamp"]
+    },
+    "SitterProfile": {
+      "title": "SitterProfile",
+      "description": "Pet sitter service profile",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "avatar": { "type": "string" },
+        "rating": { "type": "number" },
+        "bio": { "type": "string" },
+        "ratePerDay": { "type": "number" },
+        "ratePerVisit": { "type": "number" },
+        "address": { "type": "string" },
+        "services": { "type": "array" },
+        "experience": { "type": "string" }
+      },
+      "required": ["id", "name", "rating", "ratePerDay", "ratePerVisit", "services"]
+    }
+  },
+  "firestore": {
+    "/pets/{petId}": {
+      "schema": "Pet",
+      "description": "User's registered pets"
+    },
+    "/healthLogs/{logId}": {
+      "schema": "HealthLog",
+      "description": "Medical and health history for pets"
+    },
+    "/groomingBookings/{bookingId}": {
+      "schema": "GroomingBooking",
+      "description": "Pet grooming appointments"
+    },
+    "/boardingBookings/{bookingId}": {
+      "schema": "BoardingBooking",
+      "description": "Neighborhood boarding reservations"
+    },
+    "/feedingRequests/{requestId}": {
+      "schema": "FeedingRequest",
+      "description": "Home feeding visit requests"
+    },
+    "/communityPosts/{postId}": {
+      "schema": "CommunityPost",
+      "description": "Community posts and discussions"
+    },
+    "/sitters/{sitterId}": {
+      "schema": "SitterProfile",
+      "description": "Registered neighborhood sitters"
+    }
+  }
+}
